@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>贸易订单管理</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue: #2563EB;
+    --blue-light: #EFF6FF;
+    --blue-mid: #DBEAFE;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #94A3B8;
+    --border: #E2E8F0;
+    --border-focus: #93C5FD;
+    --bg: #F8FAFC;
+    --bg-white: #FFFFFF;
+    --bg-hover: #F1F5F9;
+    --red: #DC2626;
+    --red-light: #FEF2F2;
+    --green: #16A34A;
+    --green-light: #F0FDF4;
+    --amber: #D97706;
+    --amber-light: #FFFBEB;
+    --purple: #7C3AED;
+    --purple-light: #F5F3FF;
+    --gray-light: #F8FAFC;
+    --shadow-sm: 0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.04);
+    --shadow: 0 4px 16px rgba(15,23,42,.08);
+    --shadow-lg: 0 12px 40px rgba(15,23,42,.14);
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+
+  body {
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ─── Layout ─── */
+  .layout { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px;
+    background: var(--bg-white);
+    border-right: 1px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar-logo {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sidebar-logo .logo-icon {
+    width: 28px; height: 28px;
+    background: var(--blue);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .sidebar-logo .logo-text {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text-primary);
+  }
+
+  .sidebar-nav { padding: 12px 8px; flex: 1; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    cursor: pointer;
+    transition: all .15s;
+    margin-bottom: 2px;
+  }
+
+  .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .nav-item.active { background: var(--blue-light); color: var(--blue); font-weight: 500; }
+
+  .nav-icon { width: 16px; height: 16px; opacity: .7; flex-shrink: 0; }
+  .nav-item.active .nav-icon { opacity: 1; }
+
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  .topbar {
+    background: var(--bg-white);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .topbar-title { font-size: 18px; font-weight: 600; }
+
+  .content { padding: 24px 28px; flex: 1; overflow-y: auto; }
+
+  /* ─── Status Tabs ─── */
+  .status-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .status-tab {
+    padding: 10px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-white);
+    cursor: pointer;
+    transition: all .15s;
+    min-width: 100px;
+    text-align: center;
+  }
+
+  .status-tab:hover { border-color: var(--blue); }
+
+  .status-tab.active {
+    border-color: var(--blue);
+    background: var(--blue-light);
+  }
+
+  .status-tab .tab-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .status-tab.active .tab-label { color: var(--blue); }
+
+  .status-tab .tab-count {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .status-tab.active .tab-count { color: var(--blue); }
+
+  /* ─── Search & Filter ─── */
+  .toolbar {
+    background: var(--bg-white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .search-row { display: flex; gap: 10px; align-items: center; }
+
+  .search-box {
+    position: relative;
+    flex: 1;
+  }
+
+  .search-box svg {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--text-muted);
+  }
+
+  .search-box input {
+    width: 100%;
+    padding: 9px 12px 9px 36px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: inherit;
+    font-size: 13.5px;
+    color: var(--text-primary);
+    background: var(--bg-white);
+    transition: border-color .15s;
+    outline: none;
+  }
+
+  .search-box input:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(37,99,235,.08); }
+  .search-box input::placeholder { color: var(--text-muted); }
+
+  .filter-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  select.filter-select {
+    padding: 8px 32px 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text-secondary);
+    background: var(--bg-white);
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    cursor: pointer;
+    outline: none;
+    transition: border-color .15s;
+  }
+
+  select.filter-select:focus { border-color: var(--border-focus); }
+
+  .date-range {
+    display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0 10px;
+    background: var(--bg-white);
+  }
+
+  .date-range input[type="date"] {
+    border: none; outline: none;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text-secondary);
+    padding: 7px 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .date-range .separator { color: var(--text-muted); font-size: 12px; }
+
+  /* ─── Table ─── */
+  .table-wrap {
+    background: var(--bg-white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  thead th {
+    background: var(--bg);
+    padding: 11px 14px;
+    text-align: left;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background .12s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--bg-hover); }
+
+  tbody td {
+    padding: 12px 14px;
+    font-size: 13.5px;
+    color: var(--text-primary);
+    vertical-align: middle;
+  }
+
+  .order-no {
+    color: var(--blue);
+    font-family: 'DM Mono', monospace;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .order-no:hover { text-decoration: underline; }
+
+  /* ─── Badges ─── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .badge-draft { background: #F1F5F9; color: #475569; }
+  .badge-draft::before { background: #94A3B8; }
+  .badge-pending { background: var(--amber-light); color: var(--amber); }
+  .badge-pending::before { background: var(--amber); }
+  .badge-supplement { background: #FFF7ED; color: #C2410C; }
+  .badge-supplement::before { background: #F97316; }
+  .badge-linking { background: var(--purple-light); color: var(--purple); }
+  .badge-linking::before { background: var(--purple); }
+  .badge-receiving { background: var(--blue-light); color: var(--blue); }
+  .badge-receiving::before { background: var(--blue); }
+  .badge-closed { background: #F1F5F9; color: #64748B; }
+  .badge-closed::before { background: #94A3B8; }
+  .badge-done { background: var(--green-light); color: var(--green); }
+  .badge-done::before { background: var(--green); }
+  .badge-rejected { background: var(--red-light); color: var(--red); }
+  .badge-rejected::before { background: var(--red); }
+  .badge-shipped { background: var(--green-light); color: var(--green); }
+  .badge-shipped::before { background: var(--green); }
+  .badge-unshipped { background: var(--amber-light); color: var(--amber); }
+  .badge-unshipped::before { background: var(--amber); }
+
+  /* ─── Action Buttons ─── */
+  .action-btns { display: flex; gap: 6px; flex-wrap: nowrap; }
+
+  .btn-action {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-family: inherit;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg-white);
+    color: var(--text-secondary);
+    transition: all .12s;
+    white-space: nowrap;
+  }
+
+  .btn-action:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-light); }
+  .btn-action.danger:hover { border-color: var(--red); color: var(--red); background: var(--red-light); }
+
+  /* ─── Primary Button ─── */
+  .btn-primary {
+    padding: 9px 18px;
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-primary:hover { background: #1D4ED8; box-shadow: 0 4px 12px rgba(37,99,235,.3); }
+
+  /* ─── Empty ─── */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+
+  .empty-state svg { margin-bottom: 12px; opacity: .4; }
+  .empty-state p { font-size: 14px; }
+
+  /* ─── Overlay ─── */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(15,23,42,.45);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(2px);
+  }
+
+  .overlay.open { display: flex; }
+
+  /* ─── Modal ─── */
+  .modal {
+    background: var(--bg-white);
+    border-radius: 16px;
+    width: 720px;
+    max-width: 95vw;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-lg);
+    animation: modalIn .2s ease;
+  }
+
+  @keyframes modalIn {
+    from { transform: scale(.96) translateY(8px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  .modal-header {
+    padding: 20px 24px 0;
+    flex-shrink: 0;
+  }
+
+  .modal-title {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+
+  /* ─── Steps ─── */
+  .steps {
+    display: flex;
+    gap: 0;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+  }
+
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 4px 14px;
+    margin-right: 24px;
+    border-bottom: 2px solid transparent;
+    cursor: default;
+    color: var(--text-muted);
+    font-size: 13.5px;
+    transition: all .15s;
+  }
+
+  .step-item.active { border-bottom-color: var(--blue); color: var(--blue); font-weight: 500; }
+  .step-item.done { color: var(--green); }
+
+  .step-num {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--border);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .step-item.active .step-num { background: var(--blue); color: white; }
+  .step-item.done .step-num { background: var(--green); color: white; }
+
+  /* ─── Modal Body ─── */
+  .modal-body {
+    padding: 24px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .step-panel { display: none; }
+  .step-panel.active { display: block; }
+
+  /* ─── Form ─── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .form-grid.cols-1 { grid-template-columns: 1fr; }
+  .form-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.span-2 { grid-column: span 2; }
+  .form-group.span-3 { grid-column: span 3; }
+
+  label.form-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  label.form-label .req { color: var(--red); margin-left: 2px; }
+
+  .form-input {
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: inherit;
+    font-size: 13.5px;
+    color: var(--text-primary);
+    background: var(--bg-white);
+    outline: none;
+    transition: border-color .15s;
+    width: 100%;
+  }
+
+  .form-input:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(37,99,235,.08); }
+  .form-input::placeholder { color: var(--text-muted); }
+
+  .form-input[type="date"] { cursor: pointer; }
+
+  textarea.form-input { resize: vertical; min-height: 80px; }
+
+  /* ─── Radio Group ─── */
+  .radio-group { display: flex; gap: 10px; }
+
+  .radio-label {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    transition: all .15s;
+    user-select: none;
+  }
+
+  .radio-label input { display: none; }
+  .radio-label:has(input:checked) { border-color: var(--blue); color: var(--blue); background: var(--blue-light); font-weight: 500; }
+
+  /* ─── Amount Input ─── */
+  .amount-row { display: flex; gap: 8px; }
+  .amount-row .form-input:first-child { flex: 1; }
+  .amount-row select { width: 100px; flex-shrink: 0; }
+
+  /* ─── Upload ─── */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .15s;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .upload-zone:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-light); }
+
+  .upload-zone input { display: none; }
+
+  .upload-icon { margin-bottom: 6px; }
+
+  /* ─── Goods Item ─── */
+  .goods-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 10px;
+    position: relative;
+    background: var(--bg);
+  }
+
+  .goods-item-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .goods-item-title { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+
+  .btn-remove {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted); font-size: 12px;
+    display: flex; align-items: center; gap: 4px;
+    transition: color .12s;
+    font-family: inherit;
+  }
+
+  .btn-remove:hover { color: var(--red); }
+
+  .btn-add-goods {
+    width: 100%;
+    padding: 9px;
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius);
+    background: none;
+    color: var(--blue);
+    font-family: inherit;
+    font-size: 13.5px;
+    cursor: pointer;
+    transition: all .15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn-add-goods:hover { background: var(--blue-light); border-color: var(--blue); }
+
+  /* ─── Section title ─── */
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ─── Checkbox ─── */
+  .checkbox-label {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all .15s;
+    user-select: none;
+  }
+
+  .checkbox-label:has(input:checked) { border-color: var(--blue); background: var(--blue-light); }
+
+  .checkbox-label input[type="checkbox"] { margin-top: 2px; flex-shrink: 0; accent-color: var(--blue); width: 15px; height: 15px; cursor: pointer; }
+
+  .checkbox-label .check-text { font-size: 13.5px; color: var(--text-primary); }
+  .checkbox-label .check-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* ─── Divider ─── */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* ─── Modal Footer ─── */
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .btn-ghost {
+    padding: 9px 18px;
+    background: none;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all .15s;
+  }
+
+  .btn-ghost:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+
+  .footer-right { display: flex; gap: 10px; }
+
+  /* ─── Logistics conditional ─── */
+  .logistics-conditional { display: none; }
+  .logistics-conditional.show { display: block; }
+
+  /* ─── Pagination ─── */
+  .pagination {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-white);
+  }
+
+  .page-info { font-size: 13px; color: var(--text-muted); }
+
+  .page-btns { display: flex; gap: 6px; }
+
+  .page-btn {
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-white);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-secondary);
+    transition: all .12s;
+  }
+
+  .page-btn:hover, .page-btn.active { background: var(--blue); color: white; border-color: var(--blue); }
+
+  /* ─── Scrollbar ─── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">FP</div>
+      <span class="logo-text">FuturePay</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        账户一览
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+        钱包
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"/></svg>
+        全球收单
+      </div>
+      <div class="nav-item active">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        贸易订单
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18M3 18h18M3 6h18"/></svg>
+        全球收款
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+        全球付款
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+        结汇付款
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        报告
+      </div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <!-- Topbar -->
+    <header class="topbar">
+      <span class="topbar-title">贸易订单</span>
+      <button class="btn-primary" onclick="openModal()">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        创建订单
+      </button>
+    </header>
+
+    <!-- Content -->
+    <div class="content">
+      <!-- Status Tabs -->
+      <div class="status-tabs">
+        <div class="status-tab active" onclick="filterStatus(this,'all')">
+          <span class="tab-label">全部</span>
+          <span class="tab-count">12</span>
+        </div>
+        <div class="status-tab" onclick="filterStatus(this,'draft')">
+          <span class="tab-label">草稿</span>
+          <span class="tab-count">2</span>
+        </div>
+        <div class="status-tab" onclick="filterStatus(this,'pending')">
+          <span class="tab-label">待审核</span>
+          <span class="tab-count">3</span>
+        </div>
+        <div class="status-tab" onclick="filterStatus(this,'supplement')">
+          <span class="tab-label">待补充</span>
+          <span class="tab-count">1</span>
+        </div>
+        <div class="status-tab" onclick="filterStatus(this,'linking')">
+          <span class="tab-label">待关联</span>
+          <span class="tab-count">2</span>
+        </div>
+        <div class="status-tab" onclick="filterStatus(this,'receiving')">
+          <span class="tab-label">收款中</span>
+          <span class="tab-count">1</span>
+        </div>
+        <div class="status-tab" onclick="filterStatus(this,'closed')">
+          <span class="tab-label">已关闭</span>
+          <span class="tab-count">1</span>
+        </div>
+        <div class="status-tab" onclick="filterStatus(this,'done')">
+          <span class="tab-label">完成</span>
+          <span class="tab-count">1</span>
+        </div>
+        <div class="status-tab" onclick="filterStatus(this,'rejected')">
+          <span class="tab-label">驳回</span>
+          <span class="tab-count">1</span>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <div class="search-row">
+          <div class="search-box">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" placeholder="搜索贸易订单号、订单名称、买方名称" oninput="filterTable()">
+          </div>
+        </div>
+        <div class="filter-row">
+          <select class="filter-select" onchange="filterTable()">
+            <option value="">收款币种</option>
+            <option>USD</option>
+            <option>EUR</option>
+            <option>GBP</option>
+            <option>CNY</option>
+            <option>HKD</option>
+          </select>
+          <select class="filter-select" onchange="filterTable()">
+            <option value="">订单状态</option>
+            <option>草稿</option>
+            <option>待审核</option>
+            <option>待补充</option>
+            <option>待关联</option>
+            <option>收款中</option>
+            <option>已关闭</option>
+            <option>完成</option>
+            <option>驳回</option>
+          </select>
+          <select class="filter-select" onchange="filterTable()">
+            <option value="">物流状态</option>
+            <option>已发货</option>
+            <option>未发货</option>
+          </select>
+          <div class="date-range">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#94A3B8"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <input type="date" placeholder="开始日期">
+            <span class="separator">→</span>
+            <input type="date" placeholder="结束日期">
+          </div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-wrap">
+        <table id="orderTable">
+          <thead>
+            <tr>
+              <th>贸易订单号</th>
+              <th>订单名称</th>
+              <th>订单状态</th>
+              <th>物流状态</th>
+              <th>买方名称</th>
+              <th>订单总额</th>
+              <th>已关联订单</th>
+              <th>已关联金额</th>
+              <th>创建日期</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+          </tbody>
+        </table>
+        <div class="pagination">
+          <span class="page-info">共 12 条记录</span>
+          <div class="page-btns">
+            <div class="page-btn">‹</div>
+            <div class="page-btn active">1</div>
+            <div class="page-btn">2</div>
+            <div class="page-btn">›</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Create Modal ─── -->
+<div class="overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-title">创建贸易订单</div>
+      <div class="steps" id="stepsBar">
+        <div class="step-item active" id="step-indicator-1">
+          <div class="step-num">1</div> 基本信息
+        </div>
+        <div class="step-item" id="step-indicator-2">
+          <div class="step-num">2</div> 商品信息
+        </div>
+        <div class="step-item" id="step-indicator-3">
+          <div class="step-num">3</div> 物流信息
+        </div>
+        <div class="step-item" id="step-indicator-4">
+          <div class="step-num">4</div> 其他信息
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <!-- Step 1: 基本信息 -->
+      <div class="step-panel active" id="panel-1">
+        <div class="form-grid">
+          <div class="form-group span-2">
+            <label class="form-label">是否需要结汇 <span class="req">*</span></label>
+            <div class="radio-group">
+              <label class="radio-label">
+                <input type="radio" name="settlement" value="yes"> 是
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="settlement" value="no" checked> 否
+              </label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">合同编号 <span class="req">*</span></label>
+            <input type="text" class="form-input" placeholder="请输入合同编号">
+          </div>
+          <div class="form-group">
+            <label class="form-label">签约日期 <span class="req">*</span></label>
+            <input type="date" class="form-input">
+          </div>
+          <div class="form-group span-2">
+            <label class="form-label">订单总额与币种 <span class="req">*</span></label>
+            <div class="amount-row">
+              <input type="number" class="form-input" placeholder="请输入金额">
+              <select class="form-input">
+                <option>USD</option>
+                <option>EUR</option>
+                <option>GBP</option>
+                <option>CNY</option>
+                <option>HKD</option>
+                <option>JPY</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">买家名称 <span class="req">*</span></label>
+            <input type="text" class="form-input" placeholder="请输入买家名称">
+          </div>
+          <div class="form-group">
+            <label class="form-label">买家国家/地区 <span class="req">*</span></label>
+            <select class="form-input">
+              <option value="">请选择国家/地区</option>
+              <option>中国</option>
+              <option>美国</option>
+              <option>英国</option>
+              <option>德国</option>
+              <option>法国</option>
+              <option>日本</option>
+              <option>新加坡</option>
+              <option>香港</option>
+              <option>澳大利亚</option>
+              <option>加拿大</option>
+            </select>
+          </div>
+          <div class="form-group span-2">
+            <label class="form-label">PI / CI / PO 合同上传</label>
+            <label class="upload-zone">
+              <input type="file" multiple accept=".pdf,.jpg,.png,.doc,.docx">
+              <div class="upload-icon">
+                <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+              </div>
+              <div>点击或拖拽上传合同文件</div>
+              <div style="font-size:12px;margin-top:4px;color:var(--text-muted)">支持 PDF、Word、JPG、PNG，单文件不超过 20MB</div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: 商品信息 -->
+      <div class="step-panel" id="panel-2">
+        <div id="goodsList">
+          <div class="goods-item" id="goods-1">
+            <div class="goods-item-header">
+              <span class="goods-item-title">商品 1</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-group span-2">
+                <label class="form-label">商品/店铺网址</label>
+                <input type="url" class="form-input" placeholder="https://...">
+              </div>
+              <div class="form-group span-2">
+                <label class="form-label">商品名称 <span class="req">*</span></label>
+                <input type="text" class="form-input" placeholder="请输入商品名称">
+              </div>
+              <div class="form-group">
+                <label class="form-label">商品数量 <span class="req">*</span></label>
+                <input type="number" class="form-input" placeholder="请输入数量" min="1">
+              </div>
+              <div class="form-group">
+                <label class="form-label">单位 <span class="req">*</span></label>
+                <select class="form-input">
+                  <option value="">请选择单位</option>
+                  <option>件</option>
+                  <option>个</option>
+                  <option>套</option>
+                  <option>箱</option>
+                  <option>吨</option>
+                  <option>千克</option>
+                  <option>米</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="btn-add-goods" onclick="addGoods()">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          添加商品
+        </button>
+      </div>
+
+      <!-- Step 3: 物流信息 -->
+      <div class="step-panel" id="panel-3">
+        <div class="form-group" style="margin-bottom:20px;">
+          <label class="form-label">是否发货 <span class="req">*</span></label>
+          <div class="radio-group">
+            <label class="radio-label">
+              <input type="radio" name="shipped" value="yes" onchange="toggleLogistics('shipped')"> 已发货
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="shipped" value="no" onchange="toggleLogistics('unshipped')" checked> 未发货
+            </label>
+          </div>
+        </div>
+
+        <!-- 已发货 -->
+        <div class="logistics-conditional" id="shippedSection">
+          <div class="section-title">发货详情</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">物流方式 <span class="req">*</span></label>
+              <select class="form-input">
+                <option value="">请选择物流方式</option>
+                <option>海运</option>
+                <option>空运</option>
+                <option>陆运</option>
+                <option>快递</option>
+                <option>铁路</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">出境物流单号 <span class="req">*</span></label>
+              <input type="text" class="form-input" placeholder="请输入物流单号">
+            </div>
+            <div class="form-group">
+              <label class="form-label">物流公司 <span class="req">*</span></label>
+              <input type="text" class="form-input" placeholder="请输入物流公司名称">
+            </div>
+            <div class="form-group">
+              <label class="form-label">物流单附件</label>
+              <label class="upload-zone" style="padding:12px;">
+                <input type="file" accept=".pdf,.jpg,.png">
+                <div style="display:flex;align-items:center;gap:8px;justify-content:center;">
+                  <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                  点击上传物流单
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 未发货 -->
+        <div class="logistics-conditional show" id="unshippedSection">
+          <div class="section-title">预计发货</div>
+          <div class="form-grid cols-1">
+            <div class="form-group" style="max-width:260px;">
+              <label class="form-label">预计出货日期 <span class="req">*</span></label>
+              <input type="date" class="form-input">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: 其他信息 -->
+      <div class="step-panel" id="panel-4">
+        <div class="form-grid cols-1">
+          <div class="form-group">
+            <label class="form-label">其他附件</label>
+            <label class="upload-zone">
+              <input type="file" multiple>
+              <div class="upload-icon">
+                <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+              </div>
+              <div>点击或拖拽上传附件</div>
+              <div style="font-size:12px;margin-top:4px;color:var(--text-muted)">支持任意格式，单文件不超过 50MB</div>
+            </label>
+          </div>
+          <div class="form-group">
+            <label class="form-label">备注信息</label>
+            <textarea class="form-input" placeholder="请输入备注内容（选填）" rows="3"></textarea>
+          </div>
+          <div class="divider"></div>
+          <div class="form-group">
+            <label class="form-label">自动入账设置</label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="autoAccounting">
+              <div>
+                <div class="check-text">开启自动入账</div>
+                <div class="check-desc">勾选后，若当前订单只存在唯一一个付款信息时，将自动入账，无需手动关联</div>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal()">取消</button>
+      <div class="footer-right">
+        <button class="btn-ghost" id="prevBtn" onclick="prevStep()" style="display:none;">上一步</button>
+        <button class="btn-ghost" onclick="saveDraft()">保存草稿</button>
+        <button class="btn-primary" id="nextBtn" onclick="nextStep()">下一步</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ─── Table Data ───
+  const orders = [
+    { no: 'TO2026041300001', name: '精密仪器出口合同', status: 'pending', logistics: 'shipped', buyer: 'Global Tech Corp', amount: 'USD 280,000.00', linked: 2, linkedAmt: 'USD 180,000.00', date: '2026-04-13' },
+    { no: 'TO2026041200002', name: '纺织品欧洲订单', status: 'receiving', logistics: 'shipped', buyer: 'EU Fashion House', amount: 'EUR 95,000.00', linked: 3, linkedAmt: 'EUR 95,000.00', date: '2026-04-12' },
+    { no: 'TO2026041100003', name: '电子元件批量采购', status: 'linking', logistics: 'unshipped', buyer: 'Sunrise Electronics', amount: 'USD 450,000.00', linked: 0, linkedAmt: 'USD 0.00', date: '2026-04-11' },
+    { no: 'TO2026040900004', name: '农产品出口协议', status: 'done', logistics: 'shipped', buyer: 'FreshMart International', amount: 'USD 120,000.00', linked: 1, linkedAmt: 'USD 120,000.00', date: '2026-04-09' },
+    { no: 'TO2026040800005', name: '机械设备销售合同', status: 'draft', logistics: 'unshipped', buyer: 'Heavy Machinery Ltd', amount: 'EUR 680,000.00', linked: 0, linkedAmt: 'EUR 0.00', date: '2026-04-08' },
+    { no: 'TO2026040700006', name: '化工原料出口单', status: 'supplement', logistics: 'shipped', buyer: 'ChemTrade Partners', amount: 'USD 75,000.00', linked: 1, linkedAmt: 'USD 30,000.00', date: '2026-04-07' },
+    { no: 'TO2026040500007', name: '汽车配件批发合同', status: 'rejected', logistics: 'unshipped', buyer: 'AutoParts Global', amount: 'GBP 210,000.00', linked: 0, linkedAmt: 'GBP 0.00', date: '2026-04-05' },
+    { no: 'TO2026040300008', name: '服装成衣北美订单', status: 'pending', logistics: 'shipped', buyer: 'StyleMax USA', amount: 'USD 88,500.00', linked: 2, linkedAmt: 'USD 44,250.00', date: '2026-04-03' },
+    { no: 'TO2026040200009', name: '家具出口欧洲合同', status: 'closed', logistics: 'shipped', buyer: 'Nordic Home GmbH', amount: 'EUR 156,000.00', linked: 1, linkedAmt: 'EUR 156,000.00', date: '2026-04-02' },
+    { no: 'TO2026040100010', name: '食品原料出口协议', status: 'pending', logistics: 'unshipped', buyer: 'FoodLink Singapore', amount: 'USD 34,800.00', linked: 0, linkedAmt: 'USD 0.00', date: '2026-04-01' },
+    { no: 'TO2026033100011', name: '光伏组件批量订单', status: 'linking', logistics: 'shipped', buyer: 'SolarTech Australia', amount: 'USD 920,000.00', linked: 4, linkedAmt: 'USD 600,000.00', date: '2026-03-31' },
+    { no: 'TO2026033000012', name: '医疗器械出口合同', status: 'draft', logistics: 'unshipped', buyer: 'MedEquip Canada', amount: 'CAD 145,000.00', linked: 0, linkedAmt: 'CAD 0.00', date: '2026-03-30' },
+  ];
+
+  const statusMap = {
+    draft: { label: '草稿', cls: 'badge-draft' },
+    pending: { label: '待审核', cls: 'badge-pending' },
+    supplement: { label: '待补充', cls: 'badge-supplement' },
+    linking: { label: '待关联', cls: 'badge-linking' },
+    receiving: { label: '收款中', cls: 'badge-receiving' },
+    closed: { label: '已关闭', cls: 'badge-closed' },
+    done: { label: '完成', cls: 'badge-done' },
+    rejected: { label: '驳回', cls: 'badge-rejected' },
+  };
+
+  const logisticsMap = {
+    shipped: { label: '已发货', cls: 'badge-shipped' },
+    unshipped: { label: '未发货', cls: 'badge-unshipped' },
+  };
+
+  let activeStatus = 'all';
+
+  function renderTable(data) {
+    const tbody = document.getElementById('tableBody');
+    if (!data.length) {
+      tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state">
+        <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        <p>暂无数据</p></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = data.map(o => {
+      const s = statusMap[o.status];
+      const l = logisticsMap[o.logistics];
+      return `<tr>
+        <td><span class="order-no">${o.no}</span></td>
+        <td>${o.name}</td>
+        <td><span class="badge ${s.cls}">${s.label}</span></td>
+        <td><span class="badge ${l.cls}">${l.label}</span></td>
+        <td>${o.buyer}</td>
+        <td style="font-family:'DM Mono',monospace;font-size:13px;">${o.amount}</td>
+        <td style="text-align:center;">${o.linked}</td>
+        <td style="font-family:'DM Mono',monospace;font-size:13px;">${o.linkedAmt}</td>
+        <td style="color:var(--text-secondary);">${o.date}</td>
+        <td>
+          <div class="action-btns">
+            <button class="btn-action" onclick="alert('查看详情: ${o.no}')">详情</button>
+            <button class="btn-action" onclick="alert('复制: ${o.no}')">复制</button>
+            ${o.status === 'draft' ? `<button class="btn-action" onclick="alert('编辑: ${o.no}')">编辑</button>` : ''}
+            ${['draft','rejected'].includes(o.status) ? `<button class="btn-action danger" onclick="confirmDelete('${o.no}')">删除</button>` : ''}
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function filterStatus(el, status) {
+    document.querySelectorAll('.status-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    activeStatus = status;
+    filterTable();
+  }
+
+  function filterTable() {
+    const search = document.querySelector('.search-box input').value.toLowerCase();
+    let data = orders;
+    if (activeStatus !== 'all') data = data.filter(o => o.status === activeStatus);
+    if (search) data = data.filter(o =>
+      o.no.toLowerCase().includes(search) ||
+      o.name.toLowerCase().includes(search) ||
+      o.buyer.toLowerCase().includes(search)
+    );
+    renderTable(data);
+  }
+
+  function confirmDelete(no) {
+    if (confirm(`确定删除订单 ${no}？此操作不可恢复。`)) alert('删除成功');
+  }
+
+  renderTable(orders);
+
+  // ─── Modal ───
+  let currentStep = 1;
+  const totalSteps = 4;
+  let goodsCount = 1;
+
+  function openModal() {
+    document.getElementById('modalOverlay').classList.add('open');
+    currentStep = 1;
+    updateStep();
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+    currentStep = 1;
+    updateStep();
+  }
+
+  function handleOverlayClick(e) {
+    if (e.target === document.getElementById('modalOverlay')) closeModal();
+  }
+
+  function updateStep() {
+    for (let i = 1; i <= totalSteps; i++) {
+      const panel = document.getElementById(`panel-${i}`);
+      const indicator = document.getElementById(`step-indicator-${i}`);
+      panel.classList.toggle('active', i === currentStep);
+      indicator.classList.remove('active', 'done');
+      if (i === currentStep) indicator.classList.add('active');
+      else if (i < currentStep) indicator.classList.add('done');
+    }
+    document.getElementById('prevBtn').style.display = currentStep > 1 ? 'inline-flex' : 'none';
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.textContent = currentStep === totalSteps ? '提交审核' : '下一步';
+    if (currentStep === totalSteps) {
+      nextBtn.onclick = submitOrder;
+    } else {
+      nextBtn.onclick = nextStep;
+    }
+  }
+
+  function nextStep() {
+    if (currentStep < totalSteps) { currentStep++; updateStep(); }
+  }
+
+  function prevStep() {
+    if (currentStep > 1) { currentStep--; updateStep(); }
+  }
+
+  function saveDraft() {
+    alert('草稿已保存！');
+    closeModal();
+  }
+
+  function submitOrder() {
+    alert('订单已提交审核！');
+    closeModal();
+  }
+
+  // ─── Goods ───
+  function addGoods() {
+    goodsCount++;
+    const div = document.createElement('div');
+    div.className = 'goods-item';
+    div.id = `goods-${goodsCount}`;
+    div.innerHTML = `
+      <div class="goods-item-header">
+        <span class="goods-item-title">商品 ${goodsCount}</span>
+        <button class="btn-remove" onclick="removeGoods(${goodsCount})">
+          <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          移除
+        </button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group span-2">
+          <label class="form-label">商品/店铺网址</label>
+          <input type="url" class="form-input" placeholder="https://...">
+        </div>
+        <div class="form-group span-2">
+          <label class="form-label">商品名称 <span class="req">*</span></label>
+          <input type="text" class="form-input" placeholder="请输入商品名称">
+        </div>
+        <div class="form-group">
+          <label class="form-label">商品数量 <span class="req">*</span></label>
+          <input type="number" class="form-input" placeholder="请输入数量" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">单位 <span class="req">*</span></label>
+          <select class="form-input">
+            <option value="">请选择单位</option>
+            <option>件</option><option>个</option><option>套</option>
+            <option>箱</option><option>吨</option><option>千克</option><option>米</option>
+          </select>
+        </div>
+      </div>`;
+    document.getElementById('goodsList').appendChild(div);
+  }
+
+  function removeGoods(id) {
+    const el = document.getElementById(`goods-${id}`);
+    if (el) el.remove();
+  }
+
+  // ─── Logistics toggle ───
+  function toggleLogistics(type) {
+    document.getElementById('shippedSection').classList.toggle('show', type === 'shipped');
+    document.getElementById('unshippedSection').classList.toggle('show', type === 'unshipped');
+  }
+</script>
+</body>
+</html>
